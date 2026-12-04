@@ -50,10 +50,10 @@ for(let i=0;i<e.sets;i++){const c=(d[e.name]||[])[i]||[],p=ls[i]||[];
 h+=`<div class="set"><span>${i+1}</span><input type="number" inputmode="decimal" step="any" placeholder="${p[0]??'kg'}" value="${c[0]??''}" data-n="${esc(e.name)}" data-i="${i}" data-k="0"><input type="number" inputmode="numeric" placeholder="${p[1]??'reps'}" value="${c[1]??''}" data-n="${esc(e.name)}" data-i="${i}" data-k="1"></div>`}
 h+='</section>'}
 return h+`<button class="b" style="width:100%" onclick="fin()">Salvar treino</button>`}
-function vEx(){let h='';for(const b in S.blocks){h+=`<h2>${esc(b)}</h2>`;
+function vEx(){let h='';for(const b in S.blocks){h+=`<h2 class="row" style="justify-content:space-between">${esc(b)}<button class="b g" onclick="delB('${esc(b)}')">Excluir bloco</button></h2>`;
 S.blocks[b].forEach((e,i)=>h+=`<div class="ed"><input value="${esc(e.name)}" onchange="ren('${esc(b)}',${i},this.value)"><input type="number" inputmode="numeric" min="1" value="${e.sets}" onchange="S.blocks['${esc(b)}'][${i}].sets=Math.max(1,+this.value||1);save()"><button class="b g" onclick="del('${esc(b)}',${i})">✕</button></div>`);
 h+=`<div class="ed"><input id="n-${esc(b)}" placeholder="Novo exercício"><input id="s-${esc(b)}" type="number" inputmode="numeric" value="3"><button class="b" onclick="add('${esc(b)}')">+</button></div>`}
-return h+`<h2>Novo bloco</h2><div class="row"><input id="nb" placeholder="Nome do bloco" style="flex:1"><button class="b" onclick="addB()">Criar</button></div><p class="mu">O número ao lado do nome é a quantidade de séries.</p>`}
+return h+`<h2>Novo bloco (outro dia de treino)</h2><div class="row"><input id="nb" placeholder="Nome do bloco" style="flex:1"><button class="b" onclick="addB()">Criar</button></div><p class="mu">O número ao lado do nome é a quantidade de séries.</p>`}
 function vBk(){return `<h2>Exportar para análise no PC</h2><p class="mu">${S.sessions.length} treinos salvos. Último backup: ${S.lastExport||'nunca'}.</p>
 <div class="row"><button class="b" onclick="exp('csv')" style="flex:1">Exportar CSV</button><button class="b g" onclick="exp('json')" style="flex:1">Backup JSON</button></div>
 <h2>Restaurar backup</h2><input type="file" accept=".json" onchange="imp(this.files[0])"><p class="mu">Restaurar substitui todos os dados do aparelho.</p>`}
@@ -64,6 +64,9 @@ S.sessions=S.sessions.filter(x=>!(x.date===date&&x.block===block));S.sessions.pu
 function ren(b,i,v){const o=S.blocks[b][i].name;v=v.trim();if(!v)return render();S.blocks[b][i].name=v;S.sessions.forEach(x=>{if(x.block===b&&x.entries[o]){x.entries[v]=x.entries[o];delete x.entries[o]}});save()}
 function del(b,i){if(confirm('Remover exercício? O histórico dele continua salvo.')){S.blocks[b].splice(i,1);save();render()}}
 function add(b){const n=$('#n-'+b).value.trim(),s=Math.max(1,+$('#s-'+b).value||3);if(!n)return;S.blocks[b].push({name:n,sets:s});save();render()}
+function delB(b){if(Object.keys(S.blocks).length<2)return toast('Mantenha ao menos um bloco');
+if(!confirm('Excluir o bloco "'+b+'" e a lista de exercícios dele? Os treinos já salvos continuam nos backups.'))return;
+delete S.blocks[b];if(block===b)block=Object.keys(S.blocks)[0];save();render()}
 function addB(){const n=$('#nb').value.trim();if(n&&!S.blocks[n]){S.blocks[n]=[];save();render()}}
 async function out(name,type,text){const f=new File([text],name,{type});
 try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return true}}catch(e){if(e.name==='AbortError')return false}
