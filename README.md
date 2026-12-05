@@ -2,52 +2,42 @@
 
 ## 🇺🇸 English
 
-I'm a **Full Stack Developer** with a strong foundation in Java, JavaScript, TypeScript, and Angular — and an eye for system design, flow architecture, and service orchestration. My background blends **software development** and **flow management**, allowing me to approach tech challenges with a strategic mindset and deliver scalable, maintainable solutions.
+I am a **Full Stack Developer** combining hands-on technical skills with a background in project and flow management. My stack includes Python (FastAPI, Django), React, TypeScript, JavaScript, Docker, Java, Spring Boot, and Angular.
 
-Over the past few years, I've been building APIs, designing relational and non-relational databases, implementing authentication (JWT, OAuth2), and developing complete web applications using:
 
-- **Languages & Frameworks**: Java, Spring Boot, JPA, JavaScript, TypeScript, Angular  
-- **Security**: OAuth2, JWT  
-- **Databases**: MySQL, PostgreSQL, MongoDB  
+### Key Experience & Skills
 
-In addition to personal and academic projects — including a postgraduate program in Full Stack Development — I’ve been working as a **freelance developer** on platforms like 99freelas, delivering end-to-end solutions for real clients.
+- **Core Stack:** REST APIs, relational/non-relational databases (PostgreSQL, MySQL, MongoDB), authentication (JWT, OAuth2), and containerization.
+- **Recent Work:** Legacy maintenance with Django/jQuery/Vanilla JS, solo development of FastAPI/React/Docker systems, postgraduate studies, and freelance projects (99freelas).
+- **Flow Management Background:** Former Agilist at Shift (40% rework reduction) and Bitflowin (1% rework), skilled in Scrum, Kanban, XP, and flow metrics (CFD, lead time).
 
-What sets me apart is the ability to connect code with context. My 17 years of experience in project and flow management give me a unique edge when designing backend logic, organizing service layers, or structuring frontends to reflect business rules and user journeys.
 
-Before transitioning to full-time development, I worked as an Agilist in companies like:
+### 🧪 Featured Projects
 
-- **Shift**: Reduced rework by 40% and led strategic software integrations  
-- **Bitflowin**: Helped automate data pipelines and brought rework down to 1%
+- **Flow & Service Management Platform:** Full-stack platform with custom Kanban boards and flow metrics.
+- **Workout Tracker PWA (/treino):** Zero-friction PWA for tracking progressive overload and data export.
+- **Rugby Tactical Board (/rugby):** Interactive tactical play-design and video-sharing app.
 
 I’m fluent in Agile frameworks (Scrum, Kanban, XP, KMM), flow metrics (CFD, lead time, aging), and organizational maturity models — skills I now apply directly to how I plan, prioritize, and deliver code.
 
-### 🧪 Current Project
-I'm building a **flow tracking and service management platform** — integrating backend APIs, custom Kanban boards, node-based flow visualization, and advanced metrics.  
-🔗 [https://github.com/andrechamelete/](https://github.com/andrechamelete/)
 
 ---
 
 ## 🇧🇷 Português
 
-Sou **desenvolvedor Full Stack** com domínio de tecnologias como Java, JavaScript, TypeScript, Angular, Spring Boot e bancos relacionais e não-relacionais. Tenho um diferencial raro: combino profundidade técnica com visão sistêmica e experiência prática em gestão de fluxos e serviços.
 
-Nos últimos anos, venho desenvolvendo APIs, modelando bancos de dados, implementando autenticação (JWT, OAuth2) e construindo aplicações web completas, utilizando:
+Sou **desenvolvedor Full Stack** unindo execução técnica e experiência em gestão de projetos e fluxos. Domino Python (FastAPI, Django), React, TypeScript, JavaScript, Docker, Java, Spring Boot e Angular. Combino profundidade técnica com visão sistêmica e experiência prática em gestão de fluxos e serviços.
 
-- **Linguagens e Frameworks**: Java, Spring Boot, JPA, JavaScript, TypeScript, Angular  
-- **Segurança**: OAuth2, JWT  
-- **Bancos de Dados**: MySQL, PostgreSQL, MongoDB  
+### Resumo e Experiência
 
-Além dos projetos pessoais e da pós-graduação em Desenvolvimento Full Stack, também atuo como **freelancer em desenvolvimento**, principalmente pela plataforma 99freelas, onde entrego soluções completas — da modelagem ao deploy.
+- **Tecnologias:** APIs REST, bancos PostgreSQL, MySQL e MongoDB, autenticação (JWT, OAuth2) e Docker.
+- **Atuação Recente:** Evolução de sistemas em Django/jQuery/JS, desenvolvimento autônomo com FastAPI/React/Docker, pós-graduação e freelancer na 99freelas.
+- **Passado Ágil:** Ex-Agilista na Shift (-40% retrabalho) e Bitflowin (-1% retrabalho), especialista em Scrum, Kanban, XP e métricas de fluxo.
 
-Minha bagagem de 17 anos em gestão de projetos, portfólios e fluxos me ajuda a escrever código que resolve problemas reais, com estrutura, clareza e alinhamento com o negócio.
+### 🧪 Projetos em Destaque
 
-Antes de mergulhar 100% no desenvolvimento, atuei como Agilista em empresas como:
-
-- **Shift**: Redução de 40% no retrabalho e entregas estratégicas de integração  
-- **Bitflowin**: Automatização de pipelines e redução do retrabalho para 1%
+- **Plataforma de Gestão de Fluxos e Serviços:** Sistema full stack com Kanban customizado e métricas de fluxo.
+- **App de Acompanhamento de Treino PWA (/treino):** PWA para controle de sobrecarga progressiva e exportação de dados.
+- **Quadro Tático de Rugby (/rugby):** Aplicação interativa para desenho de jogadas e estratégias em vídeo.
 
 Domino frameworks ágeis (Scrum, Kanban, XP, KMM), métricas de fluxo (CFD, lead time, aging) e modelos de maturidade — conhecimentos que aplico diretamente no planejamento e entrega de soluções técnicas.
-
-### 🧪 Projeto atual
-Estou desenvolvendo uma **plataforma de acompanhamento de fluxos e gestão de serviços**, com back-end robusto, visualização por nós e métricas avançadas.  
-🔗 [https://github.com/andrechamelete/](https://github.com/andrechamelete/)
