@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prancheta"><meta name="theme-color" content="#0f1a14">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
+<title>Prancheta de jogadas</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1a14;--panel:#17251d;--line:#2c4136;--chalk:#f2f0e6;--mute:#9db1a3;--gold:#ffd23f}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overscroll-behavior:none;display:flex;flex-direction:column;background:var(--bg);color:var(--chalk);font:500 17px/1.3 'Barlow Condensed','Arial Narrow',system-ui,sans-serif}
+header,footer{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:8px}
+header{flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+footer{border-top:1px solid var(--line)}
+h1{margin:0 12px 0 0;font:700 24px/1 'Barlow Condensed','Arial Narrow',sans-serif}
+.sp{flex:1}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+button,input,select{font:inherit;color:var(--chalk)}
+button{background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px 14px;cursor:pointer}
+button:hover:not(:disabled){background:#21382b}
+button:disabled{opacity:.45;cursor:default}
+:is(button,input,select):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.play{background:var(--gold);border-color:var(--gold);color:#1b1a0e;font-weight:700;min-width:120px}
+.play:hover:not(:disabled){background:#ffe078}
+.rec{border-color:#b9474c;color:#ff9a9e}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+input[type=number]{width:62px;margin-left:6px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;border:2px solid #f2f0e6}
+#note{flex:1;min-width:220px}
+label{color:var(--mute)}
+#ruler{position:relative;display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cell{flex:1;min-width:0;height:36px;border:0;border-right:1px solid var(--line);border-radius:0;padding:0;font-size:15px;color:var(--mute)}
+.cell:last-child{border-right:0}
+.cell.ex{background:#21382b;color:var(--chalk)}
+.cell.on{background:var(--gold);color:#1b1a0e;font-weight:700}
+#head{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#fff;pointer-events:none;display:none}
+main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px}
+canvas{width:min(100%,calc((100dvh - 300px)*1.714));aspect-ratio:1200/700;border-radius:8px;touch-action:none}
+.hint{margin:0;color:var(--mute);font-size:15px}
+canvas,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media (pointer:coarse){button,select,input{min-height:40px}}
+@media (max-height:520px){h1,.hint{display:none}header,footer{padding:6px 10px;gap:6px}header,.row{flex-wrap:nowrap;overflow-x:auto}header>*,.row>*{flex:none}main{padding:6px}canvas{width:min(100%,calc((100dvh - 150px)*1.714))}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Prancheta de jogadas</h1>
+  <label><span class="dot" style="background:#c62f4b"></span>Time vermelho<input id="nA" type="number" min="0" max="15" value="15"></label>
+  <label><span class="dot" style="background:#1d3a6e"></span>Time azul<input id="nD" type="number" min="0" max="15" value="15"></label>
+  <button id="p15">15 x 15</button><button id="p7">7 x 7</button>
+  <button id="bNew">Novo</button>
+  <button id="bSave">Salvar arquivo</button>
+  <button id="bOpen">Abrir arquivo</button>
+  <input type="file" id="file" accept=".json" hidden>
+  <span class="sp"></span>
+  <button id="bRec" class="rec">Gravar vídeo</button>
+</header>
+<main><canvas id="cv"></canvas></main>
+<footer>
+  <div class="row">
+    <button id="bPrev">◀ Quadro anterior</button>
+    <button id="bPlay" class="play">Reproduzir</button>
+    <button id="bNext">Próximo quadro ▶</button>
+    <span id="lbl"></span>
+    <span class="sp"></span>
+    <label>Duração <select id="dur"><option value="5">5 s</option><option value="15" selected>15 s</option><option value="30">30 s</option></select></label>
+    <label><input id="loop" type="checkbox"> Repetir</label>
+  </div>
+  <div id="ruler"><div id="head"></div></div>
+  <input id="note" placeholder="Legenda deste quadro (aparece no vídeo)">
+  <p class="hint">Arraste para mover; arraste um jogador para fora do campo para removê-lo. Solte a bola sobre um jogador para dar a posse, ou em qualquer ponto para um chute. Duplo clique em um jogador passa a bola para ele neste quadro. Shift + duplo clique troca o número. Arraste numa área vazia para selecionar vários jogadores e movê-los em bloco (Shift soma à seleção, Esc limpa). No celular: toque duas vezes em um jogador para passar a bola e segure o dedo sobre ele para trocar o número.</p>
+</footer>
+<script>
+/* Pasta inicial dos botões Salvar/Abrir: 'documents', 'desktop' ou 'downloads'.
+   O navegador lembra a última pasta usada em cada abertura/salvamento. */
+const START_IN='documents';
+const $=i=>document.getElementById(i);
+const W=1200,H=700,R=17,cv=$('cv'),ctx=cv.getContext('2d');
+cv.width=W;cv.height=H;
+const FONT='"Barlow Condensed","Arial Narrow",sans-serif',COL={a:'#c62f4b',d:'#1d3a6e'};
+let ents,frames,D=15,cur=0,playing=false,t0=0,rec=null,drag=null,hover=null,dragOut=false,lastIdx=-1;
+const sel=new Set();let marquee=null,tap={},pending=null;const coarse=()=>matchMedia('(pointer:coarse)').matches;
+const uid=()=>Math.random().toString(36).slice(2,8),clone=o=>JSON.parse(JSON.stringify(o));
+const count=t=>ents.filter(e=>e.type==t).length;
+const bp=f=>f.holder&&f.pos[f.holder]?[f.pos[f.holder][0]+13,f.pos[f.holder][1]+9]:f.ball;
+const lerp=(a,b,w)=>[a[0]+(b[0]-a[0])*w,a[1]+(b[1]-a[1])*w];
+
+/* modelo */
+function nextNum(t){const u=ents.filter(e=>e.type==t).map(e=>e.n);let n=1;while(u.includes(n))n++;return n;}
+function addEnt(t,n){const id=t+uid(),y=60+((n-1)%15)*41,p=t=='a'?[480-((n-1)%3)*45,y]:[680+((n-1)%3)*45,y];
+  ents.push({id,type:t,n});frames.forEach(f=>f.pos[id]=[...p]);}
+function removeEnt(e){frames.forEach(f=>{if(f.holder==e.id){f.ball=bp(f);f.holder=null;}delete f.pos[e.id];});ents=ents.filter(o=>o!==e);sel.delete(e.id);}
+function setCount(t,n){n=Math.max(0,Math.min(15,n|0));
+  while(count(t)<n)addEnt(t,nextNum(t));
+  while(count(t)>n)removeEnt([...ents].reverse().find(e=>e.type==t));sync();}
+function reset(){
+  sel.clear();ents=[];frames=[{pos:{},ball:[600,350],holder:null,note:''}];cur=0;
+  setCount('a',15);setCount('d',15);
+  const h=ents.find(e=>e.type=='a'&&e.n==9);frames[0].holder=h.id;sync();
+}
+function save(){try{localStorage.setItem('prancheta2',JSON.stringify({ents,frames,D}));}catch(_){}}
+function load(d){sel.clear();ents=d.ents;frames=d.frames;D=d.D||15;$('dur').value=D;cur=0;sync();}
+
+/* animação: 1 quadro por segundo, deslizando linearmente */
+function snap(f,idx){return{pos:f.pos,ball:bp(f),arc:0,holder:f.holder,note:f.note,idx};}
+function stateAt(T){
+  const n=frames.length;if(n==1)return snap(frames[0],0);
+  const k=Math.min(Math.floor(T),n-2),w=Math.min(1,T-k),A=frames[k],B=frames[k+1],pos={};
+  for(const id in A.pos)pos[id]=lerp(A.pos[id],B.pos[id]||A.pos[id],w);
+  const same=(A.holder||null)===(B.holder||null);
+  return{pos,ball:lerp(bp(A),bp(B),w),arc:(!B.holder&&Math.hypot(bp(A)[0]-bp(B)[0],bp(A)[1]-bp(B)[1])>5)?Math.sin(Math.PI*w):0,holder:same?A.holder:null,
+    note:frames[Math.min(n-1,Math.round(T))].note,idx:Math.min(n-1,Math.round(T))};
+}
+function play(){
+  if(frames.length<2)return alert('Vá ao próximo quadro e mova os jogadores para criar a animação.');
+  cur=0;t0=performance.now();playing=true;lastIdx=-1;$('bPlay').textContent='Parar';$('head').style.display='block';
+}
+function stop(){playing=false;$('bPlay').textContent='Reproduzir';$('head').style.display='none';}
+
+/* desenho */
+function pitch(){
+  ctx.fillStyle='#1d4527';ctx.fillRect(0,0,W,H);
+  for(let i=0;i<10;i++){ctx.fillStyle=i%2?'#2f6b3c':'#2a5f35';ctx.fillRect(40+i*112,14,112,672);}
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(40,14,80,672);ctx.fillRect(1080,14,80,672);
+  ctx.strokeStyle='#f2f0e6';ctx.lineWidth=3;ctx.strokeRect(40,14,1120,672);
+  [120,331,600,869,1080].forEach(x=>{ctx.beginPath();ctx.moveTo(x,14);ctx.lineTo(x,686);ctx.stroke();});
+  ctx.setLineDash([14,12]);[504,696].forEach(x=>{ctx.beginPath();ctx.moveTo(x,14);ctx.lineTo(x,686);ctx.stroke();});ctx.setLineDash([]);
+}
+function player(e,p,hold,hov,ghost){
+  ctx.save();ctx.globalAlpha=ghost?.35:1;ctx.beginPath();ctx.arc(p[0],p[1],R,0,7);
+  if(ghost){ctx.lineWidth=2.5;ctx.strokeStyle=COL[e.type];ctx.stroke();}
+  else{ctx.fillStyle=COL[e.type];ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#f2f0e6';ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='700 19px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e.n,p[0],p[1]+1);
+    if(hold||hov){ctx.beginPath();ctx.arc(p[0],p[1],R+6,0,7);ctx.lineWidth=3;ctx.strokeStyle=hold?'#ffd23f':'#fff';ctx.stroke();}}
+  ctx.restore();
+}
+function ball(p,arc,hov,ghost){
+  ctx.save();ctx.globalAlpha=ghost?.4:1;
+  if(arc>0){ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(p[0],p[1],12,6,0,0,7);ctx.fill();}
+  const y=p[1]-arc*34,k=1+arc*.5;
+  ctx.beginPath();ctx.ellipse(p[0],y,14*k,8.5*k,-.3,0,7);ctx.fillStyle='#f3e6c8';ctx.fill();
+  ctx.lineWidth=2;ctx.strokeStyle=hov?'#ffd23f':'#6b4a2a';ctx.stroke();ctx.restore();
+}
+function trail(a,b){if(Math.hypot(a[0]-b[0],a[1]-b[1])<5)return false;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();return true;}
+function draw(s,edit){
+  pitch();
+  if(edit&&cur<frames.length-1){
+    const nx=frames[cur+1];
+    ctx.save();ctx.setLineDash([9,8]);ctx.lineWidth=2.5;ctx.strokeStyle='rgba(255,255,255,.6)';
+    const mv=ents.filter(e=>trail(s.pos[e.id],nx.pos[e.id]));
+    const bm=trail(s.ball,bp(nx));ctx.restore();
+    mv.forEach(e=>player(e,nx.pos[e.id],0,0,true));if(bm)ball(bp(nx),0,0,true);
+  }
+  ents.forEach(e=>player(e,s.pos[e.id],s.holder==e.id,edit&&hover==e.id));
+  if(edit)ents.forEach(e=>{if(sel.has(e.id)){const p=s.pos[e.id];ctx.beginPath();ctx.arc(p[0],p[1],R+9,0,7);ctx.lineWidth=3;ctx.strokeStyle='#5ad1ff';ctx.stroke();}});
+  ball(s.ball,s.arc,edit&&hover=='ball');
+  if(marquee){const m=marquee;ctx.save();ctx.fillStyle='rgba(90,209,255,.14)';ctx.strokeStyle='#5ad1ff';ctx.lineWidth=2;ctx.setLineDash([8,6]);
+    ctx.fillRect(m.x0,m.y0,m.x1-m.x0,m.y1-m.y0);ctx.strokeRect(m.x0,m.y0,m.x1-m.x0,m.y1-m.y0);ctx.restore();}
+  if(s.note){ctx.fillStyle='rgba(15,26,20,.82)';ctx.fillRect(40,632,1120,54);
+    ctx.fillStyle='#f2f0e6';ctx.font='700 28px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s.note,600,660,1090);}
+  if(dragOut){ctx.strokeStyle='rgba(235,70,70,.8)';ctx.lineWidth=14;ctx.strokeRect(0,0,W,H);
+    ctx.fillStyle='#ffb3b3';ctx.font='700 30px '+FONT;ctx.textAlign='center';ctx.fillText('Solte para remover',600,60);}
+}
+function loop(now){
+  let s;const edit=!playing&&!rec;
+  if(playing){
+    const T=(now-t0)/1000,tot=frames.length-1;
+    if(T>=tot){cur=tot;s=snap(frames[cur],cur);
+      if(rec){stop();sync();setTimeout(()=>rec&&rec.stop(),700);}
+      else if($('loop').checked)play();else{stop();sync();}
+    }else{s=stateAt(T);
+      $('head').style.left=((T+.5)/(D+1)*100)+'%';
+      if(s.idx!==lastIdx){lastIdx=s.idx;mark(s.idx);}}
+  }else s=snap(frames[cur],cur);
+  draw(s,edit);requestAnimationFrame(loop);
+}
+
+/* interface */
+function sync(){
+  const r=$('ruler');[...r.querySelectorAll('.cell')].forEach(c=>c.remove());
+  for(let i=0;i<=D;i++){const b=document.createElement('button');b.textContent=i;b.title=i+' s';
+    b.className='cell'+(i<frames.length?' ex':'')+(i==cur?' on':'');b.onclick=()=>goTo(i);r.append(b);}
+  $('lbl').textContent='Quadro '+cur+' (t = '+cur+' s)';
+  $('note').value=frames[cur].note;$('nA').value=count('a');$('nD').value=count('d');save();
+}
+function mark(i){[...$('ruler').querySelectorAll('.cell')].forEach((b,j)=>b.classList.toggle('on',j==i));}
+function goTo(i){
+  if(playing||rec)return;i=Math.max(0,Math.min(D,i));
+  while(frames.length<=i){const c=clone(frames[frames.length-1]);c.note='';frames.push(c);}
+  cur=i;sync();
+}
+const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];};
+function hit(x,y){
+  const f=frames[cur],b=bp(f);
+  if(Math.hypot(b[0]-x,b[1]-y)<=16)return{ball:1};
+  return[...ents].reverse().find(e=>Math.hypot(f.pos[e.id][0]-x,f.pos[e.id][1]-y)<=R+4);
+}
+cv.onpointerdown=e=>{
+  if(playing||rec||e.button)return;
+  const[x,y]=pt(e),h=hit(x,y),f=frames[cur];
+  if(!h){marquee={x0:x,y0:y,x1:x,y1:y,add:e.shiftKey};cv.setPointerCapture(e.pointerId);return;}
+  if(h.ball){f.ball=bp(f);f.holder=null;drag={ball:1,dx:f.ball[0]-x,dy:f.ball[1]-y};}
+  else if(sel.has(h.id)&&sel.size>1)drag={group:1,sx:x,sy:y,start:[...sel].map(id=>[id,[...f.pos[id]]])};
+  else{sel.clear();drag={e:h,dx:f.pos[h.id][0]-x,dy:f.pos[h.id][1]-y,x0:x,y0:y};
+    if(e.pointerType==='touch')drag.lp=setTimeout(()=>{if(drag&&drag.e===h&&!drag.moved){drag=null;dragOut=false;const n=parseInt(prompt('Número da camisa:',h.n));if(n>0){h.n=n;sync();}}},600);}
+  cv.setPointerCapture(e.pointerId);
+};
+cv.onpointermove=e=>{
+  const[x,y]=pt(e),f=frames[cur];
+  if(marquee){marquee.x1=x;marquee.y1=y;return;}
+  if(drag&&drag.group){
+    let dx=x-drag.sx,dy=y-drag.sy;
+    drag.start.forEach(([id,p])=>{dx=Math.min(W-8-p[0],Math.max(8-p[0],dx));dy=Math.min(H-8-p[1],Math.max(8-p[1],dy));});
+    drag.start.forEach(([id,p])=>f.pos[id]=[p[0]+dx,p[1]+dy]);
+    return;
+  }
+  if(drag){
+    if(drag.e&&!drag.moved&&Math.hypot(x-drag.x0,y-drag.y0)>6){drag.moved=true;clearTimeout(drag.lp);}
+    dragOut=x<0||y<0||x>W||y>H;
+    const p=[Math.min(W-8,Math.max(8,x+drag.dx)),Math.min(H-8,Math.max(8,y+drag.dy))];
+    if(drag.ball)f.ball=p;else f.pos[drag.e.id]=p;
+  }else{const h=playing||rec?null:hit(x,y);hover=h&&(h.ball?'ball':h.id);cv.style.cursor=h?'grab':'default';}
+};
+cv.onpointerup=ev=>{
+  if(marquee){
+    const m=marquee,f=frames[cur];marquee=null;
+    const x0=Math.min(m.x0,m.x1),x1=Math.max(m.x0,m.x1),y0=Math.min(m.y0,m.y1),y1=Math.max(m.y0,m.y1);
+    if(!m.add)sel.clear();
+    if(x1-x0>4||y1-y0>4)ents.forEach(e=>{const p=f.pos[e.id];if(p[0]>=x0&&p[0]<=x1&&p[1]>=y0&&p[1]<=y1)sel.add(e.id);});
+    return;
+  }
+  if(!drag)return;
+  if(drag.group){drag=null;sync();return;}
+  const f=frames[cur];
+  if(drag.e){clearTimeout(drag.lp);if(!drag.moved&&!ev.shiftKey){const n=Date.now();if(tap.id===drag.e.id&&n-tap.t<400){f.holder=drag.e.id;tap={};}else tap={id:drag.e.id,t:n};}}
+  if(drag.ball){const near=ents.map(e=>[Math.hypot(f.pos[e.id][0]-f.ball[0],f.pos[e.id][1]-f.ball[1]),e]).filter(a=>a[0]<=R+14).sort((a,b)=>a[0]-b[0])[0];
+    if(near)f.holder=near[1].id;}
+  else if(dragOut)removeEnt(drag.e);
+  drag=null;dragOut=false;sync();
+};
+cv.ondblclick=e=>{
+  if(playing||rec)return;const[x,y]=pt(e),h=hit(x,y);
+  if(!h||h.ball)return;
+  if(e.shiftKey){const n=parseInt(prompt('Número da camisa:',h.n));if(n>0){h.n=n;sync();}}
+  else{frames[cur].holder=h.id;sync();}
+};
+$('nA').onchange=e=>setCount('a',+e.target.value);
+$('nD').onchange=e=>setCount('d',+e.target.value);
+$('p15').onclick=()=>{setCount('a',15);setCount('d',15);};
+$('p7').onclick=()=>{setCount('a',7);setCount('d',7);};
+$('bNew').onclick=()=>{if(confirm('Descartar a jogada atual e começar uma nova?'))reset();};
+$('bPrev').onclick=()=>goTo(cur-1);
+$('bNext').onclick=()=>goTo(cur+1);
+$('bPlay').onclick=()=>{if(rec)return;playing?(stop(),sync()):play();};
+$('note').oninput=()=>{frames[cur].note=$('note').value;save();};
+$('dur').onchange=e=>{
+  const n=+e.target.value;
+  if(frames.length>n+1){if(!confirm('Reduzir a duração apaga os quadros depois de '+n+' s. Continuar?')){e.target.value=D;return;}frames.length=n+1;cur=Math.min(cur,n);}
+  D=n;sync();
+};
+async function out(name,blob){const f=new File([blob],name,{type:blob.type});
+  try{if(coarse()&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return;}}catch(e){if(e.name=='AbortError')return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();}
+const TYPES=[{description:'Jogada (.json)',accept:{'application/json':['.json']}}];
+function openText(t){try{const d=JSON.parse(t);if(!d.ents||!d.frames[0].ball)throw 0;load(d);}
+  catch(_){alert('Arquivo inválido ou de uma versão antiga.');}}
+$('bSave').onclick=async()=>{
+  const data=JSON.stringify({ents,frames,D});
+  if(window.showSaveFilePicker){
+    try{const h=await showSaveFilePicker({id:'jogadas',startIn:START_IN,suggestedName:'jogada.json',types:TYPES});
+      const w=await h.createWritable();await w.write(data);await w.close();}
+    catch(e){if(e.name!='AbortError')alert('Não foi possível salvar: '+e.message);}
+    return;
+  }
+  out('jogada.json',new Blob([data],{type:'application/json'}));
+};
+$('bOpen').onclick=async()=>{
+  if(window.showOpenFilePicker){
+    try{const[h]=await showOpenFilePicker({id:'jogadas',startIn:START_IN,types:TYPES});openText(await(await h.getFile()).text());}
+    catch(e){if(e.name!='AbortError')alert('Não foi possível abrir: '+e.message);}
+    return;
+  }
+  $('file').click();
+};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(openText);e.target.value='';};
+document.onkeydown=e=>{
+  if(e.target.tagName=='INPUT'&&e.target.type!='checkbox')return;
+  if(e.key=='Escape')sel.clear();
+  if(e.code=='Space'){e.preventDefault();$('bPlay').click();}
+  else if(e.key=='ArrowRight')goTo(cur+1);else if(e.key=='ArrowLeft')goTo(cur-1);
+};
+
+/* gravação */
+$('bRec').onclick=()=>{
+  if(pending){const f=pending;pending=null;$('bRec').textContent='Gravar vídeo';return out(f.name,f);}
+  if(playing||rec)return;
+  if(frames.length<2)return alert('Crie pelo menos 2 quadros para gravar.');
+  const mime=['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'',chunks=[];
+  rec=new MediaRecorder(cv.captureStream(30),{mimeType:mime,videoBitsPerSecond:6e6});
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  rec.onstop=()=>{const nm='jogada.'+(mime.includes('mp4')?'mp4':'webm'),f=new File(chunks,nm,{type:(mime||'video/webm').split(';')[0]});
+    rec=null;$('bRec').disabled=false;$('bRec').textContent='Gravar vídeo';
+    if(coarse()){pending=f;$('bRec').textContent='Salvar vídeo';}else out(nm,f);};
+  $('bRec').disabled=true;$('bRec').textContent='Gravando…';rec.start();play();
+};
+
+/* início */
+try{const d=JSON.parse(localStorage.getItem('prancheta2'));d&&d.ents&&d.frames[0].ball?load(d):reset();}catch(_){reset();}
+requestAnimationFrame(loop);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
