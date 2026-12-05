@@ -38,7 +38,7 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--ln);text-align:right;white-s
 </style></head><body><main id="app"></main>
 <nav><button data-t="treino">Treino</button><button data-t="an">Análise</button><button data-t="conta">Conta</button></nav><div id="t"></div>
 <script>
-const K='treino-v1',G=['Peito','Costas','Ombro','Bíceps','Tríceps','Quadríceps','Posterior de coxa','Panturrilha'];
+const K='treino-v1',G=['Peito','Costas','Ombro','Bíceps','Tríceps','Quadríceps','Posterior de coxa','Panturrilha', 'Abdômen','Glúteo'];
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 S=S||{blocks:{Push:[],Pull:[],Leg:[]},sessions:[],draft:{}};
 const norm=()=>{S.draft=S.draft||{};S.timer=S.timer||{on:false,sec:90}};norm();
