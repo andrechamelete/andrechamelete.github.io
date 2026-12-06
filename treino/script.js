@@ -339,31 +339,206 @@
           "Panturrilha",
           "Abdômen",
         ];
-      let S;
-      try {
-        S = JSON.parse(localStorage.getItem(K));
-      } catch (e) {}
-      S = S || {
+      const freshState = () => ({
         blocks: { Push: [], Pull: [], Leg: [] },
         sessions: [],
         draft: {},
-      };
+      });
+      let S = freshState();
       const norm = () => {
         S.draft = S.draft || {};
         S.cfg = S.cfg || { sec: 3 };
         delete S.timer;
       };
-      norm();
-      try {
-        localStorage.removeItem("treino-tm");
-      } catch (e) {}
-      const save = () => {
+
+      /* ===== Armazenamento: IndexedDB, com migração automática do localStorage =====
+         Stores: "kv" (chave "meta": blocos, rascunho, configurações) e
+         "sessions" (um registro por treino salvo, id = "data|bloco").
+         O localStorage (chave K) só é lido na primeira vez, para migrar, e
+         é mantido como cópia de segurança. Se o IndexedDB não estiver
+         disponível, o app continua usando o localStorage. */
+      const DBN = "treino";
+      let db = null,
+        useLS = false,
+        ready = false;
+      const reqP = (r) =>
+        new Promise((ok, no) => {
+          r.onsuccess = () => ok(r.result);
+          r.onerror = () => no(r.error);
+        });
+      const txDone = (t) =>
+        new Promise((ok, no) => {
+          t.oncomplete = () => ok();
+          t.onerror = () => no(t.error);
+          t.onabort = () => no(t.error || new Error("abortado"));
+        });
+      const openDB = () =>
+        new Promise((ok, no) => {
+          const r = indexedDB.open(DBN, 1);
+          r.onupgradeneeded = () => {
+            r.result.createObjectStore("kv");
+            r.result.createObjectStore("sessions", { keyPath: "id" });
+          };
+          r.onsuccess = () => ok(r.result);
+          r.onerror = () => no(r.error);
+          r.onblocked = () => no(new Error("bloqueado"));
+        });
+      const withTimeout = (p, ms) =>
+        Promise.race([
+          p,
+          new Promise((_, no) =>
+            setTimeout(() => no(new Error("tempo esgotado")), ms),
+          ),
+        ]);
+      const sid = (s) => s.date + "|" + s.block,
+        metaOf = (o) => ({
+          blocks: o.blocks,
+          draft: o.draft || {},
+          cfg: o.cfg,
+          lastExport: o.lastExport,
+        });
+      async function writeAll(o) {
+        const t = db.transaction(["kv", "sessions"], "readwrite"),
+          ss = t.objectStore("sessions");
+        ss.clear();
+        (o.sessions || []).forEach((x) => ss.put({ ...x, id: sid(x) }));
+        t.objectStore("kv").put(metaOf(o), "meta");
+        await txDone(t);
+      }
+      async function wipe() {
+        const t = db.transaction(["kv", "sessions"], "readwrite");
+        t.objectStore("kv").clear();
+        t.objectStore("sessions").clear();
+        await txDone(t);
+      }
+      async function readAll() {
+        const t = db.transaction(["kv", "sessions"], "readonly"),
+          rm = t.objectStore("kv").get("meta"),
+          rs = t.objectStore("sessions").getAll();
+        const [meta, ss] = await Promise.all([reqP(rm), reqP(rs)]);
+        return meta
+          ? { ...meta, sessions: ss.map(({ id, ...x }) => x) }
+          : null;
+      }
+      async function loadState() {
+        db = await withTimeout(openDB(), 5000);
+        const cur = await readAll();
+        if (cur) return cur;
+        let old = null;
         try {
-          localStorage.setItem(K, JSON.stringify(S));
+          old = JSON.parse(localStorage.getItem(K));
+        } catch (e) {}
+        if (!old || !old.blocks) return null;
+        old.sessions = old.sessions || [];
+        try {
+          await writeAll(old);
+          const chk = await readAll();
+          if (
+            !chk ||
+            chk.sessions.length !== new Set(old.sessions.map(sid)).size ||
+            JSON.stringify(chk.blocks) !== JSON.stringify(old.blocks)
+          )
+            throw new Error("verificação da migração falhou");
+          return chk;
         } catch (e) {
+          try {
+            await wipe();
+          } catch (_) {}
+          throw e;
+        }
+      }
+      let dMeta = false,
+        dFull = false,
+        dSes = new Map(),
+        tmr = 0;
+      const sched = () => {
+          clearTimeout(tmr);
+          tmr = setTimeout(flush, 200);
+        },
+        save = () => {
+          if (!ready) return;
+          dMeta = true;
+          sched();
+        },
+        saveSession = (x) => {
+          dSes.set(sid(x), x);
+          sched();
+        },
+        delSession = (d, b) => {
+          dSes.set(d + "|" + b, null);
+          sched();
+        },
+        saveAll = () => {
+          dFull = true;
+          sched();
+        };
+      async function flush() {
+        clearTimeout(tmr);
+        if (!ready || (!dMeta && !dFull && !dSes.size)) return;
+        const m = dMeta,
+          f = dFull,
+          ds = [...dSes];
+        dMeta = dFull = false;
+        dSes = new Map();
+        try {
+          if (useLS) localStorage.setItem(K, JSON.stringify(S));
+          else if (f) await writeAll(S);
+          else {
+            const t = db.transaction(["kv", "sessions"], "readwrite"),
+              ss = t.objectStore("sessions");
+            if (m) t.objectStore("kv").put(metaOf(S), "meta");
+            ds.forEach(([id, x]) =>
+              x ? ss.put({ ...x, id }) : ss.delete(id),
+            );
+            await txDone(t);
+          }
+        } catch (e) {
+          dMeta = dMeta || m;
+          dFull = dFull || f;
+          ds.forEach(([id, x]) => {
+            if (!dSes.has(id)) dSes.set(id, x);
+          });
           alert("Não foi possível salvar no aparelho.");
         }
-      };
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") flush();
+      });
+      addEventListener("pagehide", flush);
+      async function boot() {
+        let st = null;
+        try {
+          st = await loadState();
+          try {
+            localStorage.setItem("treino-idb", "1");
+          } catch (_) {}
+        } catch (e) {
+          let usaIDB = false;
+          try {
+            usaIDB = !!localStorage.getItem("treino-idb");
+          } catch (_) {}
+          if (usaIDB) {
+            // o IndexedDB é a fonte dos dados; a cópia do localStorage está
+            // desatualizada, então não gravamos nada por cima.
+            $("#app").innerHTML =
+              '<p class="empty">Não foi possível abrir o armazenamento do app.<br>Feche e abra o app novamente. Seus dados continuam salvos.</p>';
+            return;
+          }
+          useLS = true;
+          try {
+            st = JSON.parse(localStorage.getItem(K));
+          } catch (_) {}
+        }
+        S = st && st.blocks ? st : freshState();
+        S.sessions = S.sessions || [];
+        norm();
+        try {
+          localStorage.removeItem("treino-tm");
+        } catch (e) {}
+        block = Object.keys(S.blocks)[0];
+        ready = true;
+        render();
+      }
       const $ = (s) => document.querySelector(s),
         esc = (s) =>
           String(s).replace(
@@ -448,6 +623,7 @@
         );
       /* views */
       function render() {
+        if (!ready) return;
         if (!S.blocks[block]) block = Object.keys(S.blocks)[0];
         document
           .querySelectorAll("nav button")
@@ -742,8 +918,10 @@
         S.sessions = S.sessions.filter(
           (x) => !(x.date === date && x.block === block),
         );
-        S.sessions.push({ date, block, entries: en, g });
+        const ses = { date, block, entries: en, g };
+        S.sessions.push(ses);
         delete S.draft[dk()];
+        saveSession(ses);
         save();
         toast("Treino salvo");
         render();
@@ -815,7 +993,7 @@
             if (confirm("Substituir todos os dados atuais?")) {
               S = o;
               norm();
-              save();
+              saveAll();
               block = Object.keys(S.blocks)[0];
               render();
               toast("Backup restaurado");
@@ -893,6 +1071,7 @@
             S.sessions = S.sessions.filter(
               (x) => !(x.date === t.dataset.d && x.block === t.dataset.b),
             );
+            delSession(t.dataset.d, t.dataset.b);
             save();
             render();
           }
@@ -971,4 +1150,4 @@
       } catch (e) {}
       if ("serviceWorker" in navigator)
         navigator.serviceWorker.register("sw.js").catch(() => {});
-      render();
+      boot();
