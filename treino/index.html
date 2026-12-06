@@ -689,9 +689,9 @@
       function info(n, s) {
         const d = DBM[n];
         let P, Q;
-        if (d) {
+        if (d && Array.isArray(d.primario)) {
           P = uniq(d.primario.map(ng));
-          Q = uniq(d.secundario.map(ng)).filter((x) => !P.includes(x));
+          Q = uniq((d.secundario || []).map(ng)).filter((x) => !P.includes(x));
         } else {
           let g = "";
           for (const b in S.blocks) {
