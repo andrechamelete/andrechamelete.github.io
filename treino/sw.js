@@ -1,4 +1,4 @@
-const C = "treino-v12",
+const C = "treino-v13",
   F = ["./", "./index.html", "./manifest.webmanifest", "./icon.png"];
 
 self.addEventListener("install", (e) => {
