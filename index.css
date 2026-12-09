@@ -162,6 +162,13 @@ header {
     height: 49%;
 }
 
+.banner-descricao {
+    display: block;
+    margin-top: 0.25em;
+    font-family: 'Mukta', 'Arial';
+    font-size: 0.75em;
+}
+
 .banner-titulo1, .banner-titulo3 {
     text-align: left;
 }
